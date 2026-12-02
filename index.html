@@ -210,7 +210,12 @@
 
       </div>
 
-      <!-- Statistics Section -->
+      <!-- Statistics Section (เฉพาะข้อมูลวันที่ล่าสุด) -->
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="fw-semibold text-secondary small">
+          <i class="bi bi-calendar-check me-1"></i>สรุปค่าสถิติประจำวันที่ล่าสุด: <span id="latestDateBadge" class="badge bg-primary text-white">-</span>
+        </span>
+      </div>
       <div class="row g-3 mb-4">
         <div class="col-md-4">
           <div class="card p-3 text-center shadow-sm bg-white">
@@ -237,7 +242,10 @@
 
       <!-- Data Logging Chart -->
       <div class="card p-4 shadow-sm">
-        <h6 class="fw-bold text-dark mb-3">ประวัติค่าฝุ่นย้อนหลัง (Data Logging)</h6>
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <h6 class="fw-bold text-dark m-0">ประวัติค่าฝุ่นย้อนหลัง (Data Logging)</h6>
+          <span id="logDateRangeBadge" class="badge bg-light text-dark border">วันที่: -</span>
+        </div>
         <div style="position: relative; height:280px;">
           <canvas id="logChart"></canvas>
         </div>
@@ -266,7 +274,7 @@
                 <option value="child">เด็ก / ทารก</option>
                 <option value="elderly">ผู้สูงอายุ (60 ปีขึ้นไป)</option>
                 <option value="vulnerable">ผู้ป่วยโรคทางเดินหายใจ / ภูมิแพ้ / หัวใจ</option>
-                <option value="pregnant">หญิงตั้งครรภ์</option>
+                <option value="pregnant">หญิงตั้งครร์</option>
               </select>
             </div>
 
@@ -437,13 +445,96 @@
         maintainAspectRatio: false,
         scales: {
           y: { beginAtZero: true, grid: { color: '#e9ecef' } },
-          x: { grid: { display: false } }
+          x: {
+            grid: { display: false },
+            ticks: {
+              maxRotation: 45,
+              minRotation: 0,
+              font: { size: 11 }
+            }
+          }
         },
         plugins: {
           legend: { display: true, position: 'top' }
         }
       }
     });
+
+    // ===== Helper: แปลง Push ID ของ Firebase เป็น Timestamp (ms) =====
+    function decodeFirebasePushId(id) {
+      const PUSH_CHARS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+      if (!id || id.length < 8) return null;
+      let timestamp = 0;
+      for (let i = 0; i < 8; i++) {
+        const idx = PUSH_CHARS.indexOf(id.charAt(i));
+        if (idx === -1) return null;
+        timestamp = timestamp * 64 + idx;
+      }
+      return timestamp;
+    }
+
+    // ===== Helper: แยกวันที่ (DD/MM/YYYY) และเวลา (HH:MM) จากข้อมูล Log =====
+    function parseLogDateTime(key, logItem) {
+      const ts = logItem.timestamp;
+      let dateStr = "";
+      let timeStr = "";
+
+      // กรณีมี date แยกไว้ในฐานข้อมูลอยู่แล้ว
+      if (logItem.date) {
+        dateStr = logItem.date;
+      }
+
+      if (typeof ts === 'string' && ts.trim() !== '' && ts !== '.sv') {
+        const cleanTs = ts.trim();
+        // รูปแบบมีทั้งวันที่และเวลา เช่น "2026-12-02 14:30" หรือ "02/12/2026 14:30"
+        if (cleanTs.includes(' ')) {
+          const parts = cleanTs.split(/\s+/);
+          dateStr = parts[0];
+          timeStr = parts[1].substring(0, 5);
+        } else if (cleanTs.includes('T')) {
+          const d = new Date(cleanTs);
+          if (!isNaN(d.getTime())) {
+            dateStr = d.toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            timeStr = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false });
+          }
+        } else {
+          // กรณี ESP32 ส่งมาเฉพาะเวลา เช่น "14:30"
+          timeStr = cleanTs.substring(0, 5);
+        }
+      } else if (typeof ts === 'number') {
+        const ms = ts < 1e12 ? ts * 1000 : ts;
+        const d = new Date(ms);
+        dateStr = d.toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        timeStr = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false });
+      }
+
+      // หากยังไม่มีวันที่ ให้ถอดรหัสจาก Firebase Push ID
+      if (!dateStr) {
+        const pushMs = decodeFirebasePushId(key);
+        const d = pushMs ? new Date(pushMs) : new Date();
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        dateStr = `${dd}/${mm}/${yyyy}`;
+        if (!timeStr) {
+          const hh = String(d.getHours()).padStart(2, '0');
+          const min = String(d.getMinutes()).padStart(2, '0');
+          timeStr = `${hh}:${min}`;
+        }
+      }
+
+      // จัดรูปแบบวันที่ให้เป็น DD/MM/YYYY เสมอหากเป็น YYYY-MM-DD
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        const [y, m, d] = dateStr.split('-');
+        dateStr = `${d}/${m}/${y}`;
+      }
+
+      return {
+        date: dateStr,
+        time: timeStr,
+        fullLabel: timeStr ? `${dateStr} ${timeStr}` : dateStr
+      };
+    }
 
     // ===== 5. ระบบประเมินความเสี่ยงสุขภาพ (HEALTH RISK ALGORITHM) =====
     function calculateHealthRisk() {
@@ -475,7 +566,6 @@
       const purifierAdviseText = document.getElementById('purifierAdviseText');
 
       if (riskScore < 25) {
-        // ต่ำ / ปกติ
         riskCard.className = "card p-4 shadow-sm mb-4 risk-card bg-success text-white";
         riskBadge.innerText = "ความเสี่ยงต่ำ 🟢";
         riskScoreText.innerText = "ปกติ (Low Risk)";
@@ -488,7 +578,6 @@
         purifierAdviseText.innerText = "สามารถเปิดเครื่องฟอกอากาศในโหมดเบา หรือตั้งค่า AUTO ไว้เพื่อรักษาคุณภาพอากาศ";
 
       } else if (riskScore < 60) {
-        // ปานกลาง
         riskCard.className = "card p-4 shadow-sm mb-4 risk-card bg-warning text-dark";
         riskBadge.innerText = "ความเสี่ยงปานกลาง 🟡";
         riskScoreText.innerText = "ปานกลาง (Moderate Risk)";
@@ -502,7 +591,6 @@
         purifierAdviseText.innerText = "แนะนำให้เปิดเครื่องฟอกอากาศในโหมด AUTO หรือปรับพัดลมความเร็ว 50-70%";
 
       } else {
-        // สูง / อันตราย
         riskCard.className = "card p-4 shadow-sm mb-4 risk-card bg-danger text-white";
         riskBadge.innerText = "ความเสี่ยงสูง 🔴";
         riskScoreText.innerText = "อันตรายต่อสุขภาพ (High Risk)";
@@ -624,37 +712,59 @@
       }
     });
 
-    database.ref('/air_purifier/logs').limitToLast(30).on('value', (snapshot) => {
+    // ดึงข้อมูลย้อนหลัง 150 รายการล่าสุด เพื่อให้ครอบคลุมข้อมูลทั้งวันของวันที่ล่าสุด
+    database.ref('/air_purifier/logs').limitToLast(150).on('value', (snapshot) => {
       const logs = snapshot.val();
       if (logs) {
-        const labels = [];
-        const pm25Data = [];
-        const pm10Data = [];
-        const pm100Data = [];
-        
+        const parsedLogs = [];
+
         Object.keys(logs).forEach((key) => {
-          const time = logs[key].timestamp || "";
-          labels.push(time);
-          pm25Data.push(logs[key].pm25 || 0);
-          pm10Data.push(logs[key].pm10 || 0);
-          pm100Data.push(logs[key].pm100 || 0);
+          const item = logs[key];
+          const dt = parseLogDateTime(key, item);
+          parsedLogs.push({
+            date: dt.date,
+            time: dt.time,
+            fullLabel: dt.fullLabel,
+            pm25: Number(item.pm25) || 0,
+            pm10: Number(item.pm10) || 0,
+            pm100: Number(item.pm100) || 0
+          });
         });
 
-        logChart.data.labels = labels;
-        logChart.data.datasets[0].data = pm25Data;
-        logChart.data.datasets[1].data = pm10Data;
-        logChart.data.datasets[2].data = pm100Data;
+        // แสดงผลกราฟประวัติค่าฝุ่นย้อนหลัง (30 รายการล่าสุด พร้อมวันที่และเวลา)
+        const chartLogs = parsedLogs.slice(-30);
+        logChart.data.labels = chartLogs.map(item => item.fullLabel);
+        logChart.data.datasets[0].data = chartLogs.map(item => item.pm25);
+        logChart.data.datasets[1].data = chartLogs.map(item => item.pm10);
+        logChart.data.datasets[2].data = chartLogs.map(item => item.pm100);
         logChart.update();
 
-        if (pm25Data.length > 0) {
-          const sum = pm25Data.reduce((a, b) => a + b, 0);
-          const avg = (sum / pm25Data.length).toFixed(1);
-          const max = Math.max(...pm25Data);
-          const min = Math.min(...pm25Data);
+        if (chartLogs.length > 0) {
+          const firstDate = chartLogs[0].date;
+          const lastDate = chartLogs[chartLogs.length - 1].date;
+          const rangeText = firstDate === lastDate ? `วันที่: ${lastDate}` : `วันที่: ${firstDate} - ${lastDate}`;
+          document.getElementById('logDateRangeBadge').innerText = rangeText;
+        }
 
-          document.getElementById('statAvg').innerText = avg;
-          document.getElementById('statMax').innerText = max;
-          document.getElementById('statMin').innerText = min;
+        // คำนวณ PM 2.5 เฉลี่ย, สูงสุด (MAX), ต่ำสุด (MIN) เฉพาะวันที่ล่าสุดเท่านั้น
+        if (parsedLogs.length > 0) {
+          const latestDate = parsedLogs[parsedLogs.length - 1].date;
+          document.getElementById('latestDateBadge').innerText = latestDate;
+
+          const latestDatePm25 = parsedLogs
+            .filter(item => item.date === latestDate)
+            .map(item => item.pm25);
+
+          if (latestDatePm25.length > 0) {
+            const sum = latestDatePm25.reduce((a, b) => a + b, 0);
+            const avg = (sum / latestDatePm25.length).toFixed(1);
+            const max = Math.max(...latestDatePm25);
+            const min = Math.min(...latestDatePm25);
+
+            document.getElementById('statAvg').innerText = avg;
+            document.getElementById('statMax').innerText = max;
+            document.getElementById('statMin').innerText = min;
+          }
         }
       }
     });
