@@ -210,10 +210,10 @@
 
       </div>
 
-      <!-- Statistics Section (เฉพาะข้อมูลวันที่ล่าสุด) -->
+      <!-- Statistics Section (ตามวันที่ที่เลือก / วันที่ล่าสุด) -->
       <div class="d-flex justify-content-between align-items-center mb-2">
         <span class="fw-semibold text-secondary small">
-          <i class="bi bi-calendar-check me-1"></i>สรุปค่าสถิติประจำวันที่ล่าสุด: <span id="latestDateBadge" class="badge bg-primary text-white">-</span>
+          <i class="bi bi-calendar-check me-1"></i>สรุปค่าสถิติประจำวันที่เลือก: <span id="latestDateBadge" class="badge bg-primary text-white">-</span>
         </span>
       </div>
       <div class="row g-3 mb-4">
@@ -244,7 +244,15 @@
       <div class="card p-4 shadow-sm">
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
           <h6 class="fw-bold text-dark m-0">ประวัติค่าฝุ่นย้อนหลัง (Data Logging)</h6>
-          <span id="logDateRangeBadge" class="badge bg-light text-dark border">วันที่: -</span>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <label for="logDateSelect" class="small text-muted mb-0">
+              <i class="bi bi-calendar3 me-1"></i>เลือกวันที่:
+            </label>
+            <select id="logDateSelect" class="form-select form-select-sm" style="width: auto; min-width: 155px;" onchange="onDateSelectionChange()">
+              <option value="latest">วันที่ล่าสุด</option>
+            </select>
+            <span id="logCountBadge" class="badge bg-light text-dark border">0 รายการ</span>
+          </div>
         </div>
         <div style="position: relative; height:280px;">
           <canvas id="logChart"></canvas>
@@ -274,7 +282,7 @@
                 <option value="child">เด็ก / ทารก</option>
                 <option value="elderly">ผู้สูงอายุ (60 ปีขึ้นไป)</option>
                 <option value="vulnerable">ผู้ป่วยโรคทางเดินหายใจ / ภูมิแพ้ / หัวใจ</option>
-                <option value="pregnant">หญิงตั้งครร์</option>
+                <option value="pregnant">หญิงตั้งครรภ์</option>
               </select>
             </div>
 
@@ -324,8 +332,8 @@
           <div class="card p-4 shadow-sm mb-4">
             <h6 class="fw-bold text-dark mb-3"><i class="bi bi-clipboard2-check text-success me-2"></i>คำแนะนำการปฏิบัติตนรายบุคคล</h6>
             <ul class="list-group list-group-flush small" id="adviceList">
-              <li class="list-group-item px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>สามารถทำกิจกรรมภายในห้องได้ตามปกติ</li>
-              <li class="list-group-item px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>เปิดระบายอากาศภายนอกได้ช่วงสั้นๆ หากอากาศถ่ายเทสะดวก</li>
+              <li class="list-group-item px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>ทำกิจกรรมในห้องได้ตามปกติ</li>
+              <li class="list-group-item px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>เปิดระบายอากาศภายนอกได้หากอากาศถ่ายเทดี</li>
             </ul>
           </div>
 
@@ -385,6 +393,10 @@
     let currentPM25 = 0;
     let currentTemp = 0;
     let currentHumid = 0;
+
+    // ตัวแปรเก็บข้อมูลประวัติทั้งหมด และวันที่ที่เลือก
+    let allParsedLogs = [];
+    let selectedLogDate = "";
 
     // ===== 3. ESP32 Connection Monitor =====
     let lastSeenTime = 0;
@@ -473,20 +485,30 @@
       return timestamp;
     }
 
+    // ===== Helper: แปลงวันที่เป็นค่าตัวเลข YYYYMMDD เพื่อเรียงลำดับวันที่ =====
+    function getDateSortKey(dateStr) {
+      const parts = dateStr.split('/');
+      if (parts.length === 3) {
+        const d = parts[0].padStart(2, '0');
+        const m = parts[1].padStart(2, '0');
+        const y = parts[2].padStart(4, '0');
+        return `${y}${m}${d}`;
+      }
+      return dateStr;
+    }
+
     // ===== Helper: แยกวันที่ (DD/MM/YYYY) และเวลา (HH:MM) จากข้อมูล Log =====
     function parseLogDateTime(key, logItem) {
       const ts = logItem.timestamp;
       let dateStr = "";
       let timeStr = "";
 
-      // กรณีมี date แยกไว้ในฐานข้อมูลอยู่แล้ว
       if (logItem.date) {
         dateStr = logItem.date;
       }
 
       if (typeof ts === 'string' && ts.trim() !== '' && ts !== '.sv') {
         const cleanTs = ts.trim();
-        // รูปแบบมีทั้งวันที่และเวลา เช่น "2026-12-02 14:30" หรือ "02/12/2026 14:30"
         if (cleanTs.includes(' ')) {
           const parts = cleanTs.split(/\s+/);
           dateStr = parts[0];
@@ -498,7 +520,6 @@
             timeStr = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false });
           }
         } else {
-          // กรณี ESP32 ส่งมาเฉพาะเวลา เช่น "14:30"
           timeStr = cleanTs.substring(0, 5);
         }
       } else if (typeof ts === 'number') {
@@ -508,7 +529,6 @@
         timeStr = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false });
       }
 
-      // หากยังไม่มีวันที่ ให้ถอดรหัสจาก Firebase Push ID
       if (!dateStr) {
         const pushMs = decodeFirebasePushId(key);
         const d = pushMs ? new Date(pushMs) : new Date();
@@ -523,7 +543,6 @@
         }
       }
 
-      // จัดรูปแบบวันที่ให้เป็น DD/MM/YYYY เสมอหากเป็น YYYY-MM-DD
       if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
         const [y, m, d] = dateStr.split('-');
         dateStr = `${d}/${m}/${y}`;
@@ -536,6 +555,74 @@
       };
     }
 
+    // ===== อัปเดตตัวเลือกวันที่ใน Dropdown และแสดงข้อมูลตามวันที่ที่เลือก =====
+    function refreshDateSelectorAndView() {
+      const selectElem = document.getElementById('logDateSelect');
+      if (allParsedLogs.length === 0) return;
+
+      // รวบรวมวันที่ทั้งหมดที่มีในข้อมูล เรียงจากล่าสุดไปเก่าสุด
+      const uniqueDates = Array.from(new Set(allParsedLogs.map(item => item.date)))
+        .sort((a, b) => getDateSortKey(b).localeCompare(getDateSortKey(a)));
+
+      const latestDate = uniqueDates[0];
+
+      // หากยังไม่เคยเลือก หรือวันที่เคยเลือกไม่มีในรายการแล้ว ให้ใช้วันที่ล่าสุด
+      if (!selectedLogDate || !uniqueDates.includes(selectedLogDate)) {
+        selectedLogDate = latestDate;
+      }
+
+      // อัปเดตตัวเลือกใน Dropdown เฉพาะเมื่อรายการเปลี่ยน
+      const currentOptions = Array.from(selectElem.options).map(o => o.value);
+      const expectedOptions = uniqueDates;
+      if (JSON.stringify(currentOptions) !== JSON.stringify(expectedOptions)) {
+        selectElem.innerHTML = '';
+        uniqueDates.forEach((dStr, index) => {
+          const opt = document.createElement('option');
+          opt.value = dStr;
+          opt.textContent = index === 0 ? `${dStr} (ล่าสุด)` : dStr;
+          selectElem.appendChild(opt);
+        });
+      }
+      selectElem.value = selectedLogDate;
+
+      renderLogsForDate(selectedLogDate);
+    }
+
+    function onDateSelectionChange() {
+      const selectElem = document.getElementById('logDateSelect');
+      selectedLogDate = selectElem.value;
+      renderLogsForDate(selectedLogDate);
+    }
+
+    function renderLogsForDate(targetDate) {
+      const dayLogs = allParsedLogs.filter(item => item.date === targetDate);
+
+      document.getElementById('latestDateBadge').innerText = targetDate;
+      document.getElementById('logCountBadge').innerText = `${dayLogs.length} รายการ`;
+
+      logChart.data.labels = dayLogs.map(item => item.fullLabel);
+      logChart.data.datasets[0].data = dayLogs.map(item => item.pm25);
+      logChart.data.datasets[1].data = dayLogs.map(item => item.pm10);
+      logChart.data.datasets[2].data = dayLogs.map(item => item.pm100);
+      logChart.update();
+
+      const pm25Values = dayLogs.map(item => item.pm25);
+      if (pm25Values.length > 0) {
+        const sum = pm25Values.reduce((a, b) => a + b, 0);
+        const avg = (sum / pm25Values.length).toFixed(1);
+        const max = Math.max(...pm25Values);
+        const min = Math.min(...pm25Values);
+
+        document.getElementById('statAvg').innerText = avg;
+        document.getElementById('statMax').innerText = max;
+        document.getElementById('statMin').innerText = min;
+      } else {
+        document.getElementById('statAvg').innerText = "0";
+        document.getElementById('statMax').innerText = "0";
+        document.getElementById('statMin').innerText = "0";
+      }
+    }
+
     // ===== 5. ระบบประเมินความเสี่ยงสุขภาพ (HEALTH RISK ALGORITHM) =====
     function calculateHealthRisk() {
       const group = document.getElementById('userGroup').value;
@@ -544,20 +631,16 @@
       const hasEye = document.getElementById('sympEye').checked;
       const hasBreath = document.getElementById('sympBreath').checked;
 
-      // ตัวคูณความเสี่ยงตามกลุ่มผู้ใช้งาน
       let groupMultiplier = 1.0;
       if (group === 'vulnerable') groupMultiplier = 1.8;
       else if (group === 'child' || group === 'elderly' || group === 'pregnant') groupMultiplier = 1.4;
 
-      // คำนวณคะแนนความเสี่ยงฐานจาก PM2.5 และเวลาที่สัมผัส
       let riskScore = (currentPM25 * groupMultiplier) * (hours / 8);
 
-      // บวกเพิ่มถ้ามีอาการผิดปกติ
       if (hasCough) riskScore += 15;
       if (hasEye) riskScore += 10;
       if (hasBreath) riskScore += 30;
 
-      // อัปเดต UI ตามระดับความเสี่ยง
       const riskCard = document.getElementById('riskCard');
       const riskBadge = document.getElementById('riskBadge');
       const riskScoreText = document.getElementById('riskScoreText');
@@ -694,7 +777,6 @@
         document.getElementById('tempVal').innerText = (data.temp ? data.temp.toFixed(1) : "0.0") + " °C";
         document.getElementById('humidVal').innerText = (data.humid ? data.humid.toFixed(1) : "0.0") + " %";
 
-        // หากเปิดอยู่หน้าประเมินความเสี่ยง ให้คำนวณใหม่เมื่อค่าฝุ่นเปลี่ยน Realtime
         if (document.getElementById('healthSection').style.display === 'block') {
           calculateHealthRisk();
         }
@@ -712,8 +794,8 @@
       }
     });
 
-    // ดึงข้อมูลย้อนหลัง 150 รายการล่าสุด เพื่อให้ครอบคลุมข้อมูลทั้งวันของวันที่ล่าสุด
-    database.ref('/air_purifier/logs').limitToLast(150).on('value', (snapshot) => {
+    // ดึงข้อมูลย้อนหลัง 500 รายการล่าสุด เพื่อให้สามารถเลือกดูย้อนหลังได้หลายวัน
+    database.ref('/air_purifier/logs').limitToLast(500).on('value', (snapshot) => {
       const logs = snapshot.val();
       if (logs) {
         const parsedLogs = [];
@@ -731,41 +813,8 @@
           });
         });
 
-        // แสดงผลกราฟประวัติค่าฝุ่นย้อนหลัง (30 รายการล่าสุด พร้อมวันที่และเวลา)
-        const chartLogs = parsedLogs.slice(-30);
-        logChart.data.labels = chartLogs.map(item => item.fullLabel);
-        logChart.data.datasets[0].data = chartLogs.map(item => item.pm25);
-        logChart.data.datasets[1].data = chartLogs.map(item => item.pm10);
-        logChart.data.datasets[2].data = chartLogs.map(item => item.pm100);
-        logChart.update();
-
-        if (chartLogs.length > 0) {
-          const firstDate = chartLogs[0].date;
-          const lastDate = chartLogs[chartLogs.length - 1].date;
-          const rangeText = firstDate === lastDate ? `วันที่: ${lastDate}` : `วันที่: ${firstDate} - ${lastDate}`;
-          document.getElementById('logDateRangeBadge').innerText = rangeText;
-        }
-
-        // คำนวณ PM 2.5 เฉลี่ย, สูงสุด (MAX), ต่ำสุด (MIN) เฉพาะวันที่ล่าสุดเท่านั้น
-        if (parsedLogs.length > 0) {
-          const latestDate = parsedLogs[parsedLogs.length - 1].date;
-          document.getElementById('latestDateBadge').innerText = latestDate;
-
-          const latestDatePm25 = parsedLogs
-            .filter(item => item.date === latestDate)
-            .map(item => item.pm25);
-
-          if (latestDatePm25.length > 0) {
-            const sum = latestDatePm25.reduce((a, b) => a + b, 0);
-            const avg = (sum / latestDatePm25.length).toFixed(1);
-            const max = Math.max(...latestDatePm25);
-            const min = Math.min(...latestDatePm25);
-
-            document.getElementById('statAvg').innerText = avg;
-            document.getElementById('statMax').innerText = max;
-            document.getElementById('statMin').innerText = min;
-          }
-        }
+        allParsedLogs = parsedLogs;
+        refreshDateSelectorAndView();
       }
     });
   </script>
