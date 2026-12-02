@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SMART AIR PURIFIER & HEALTH ADVISORY</title>
   
+  <!-- Google Fonts: Prompt & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
   <!-- Bootstrap 5 CSS & Icons -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -17,193 +22,549 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 
   <style>
-    body {
-      background-color: #f4f6f9;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
-    .card {
-      border: none;
-      border-radius: 12px;
-    }
-    .card-val {
-      font-size: 3rem;
-      font-weight: bold;
-    }
-    .unit-text {
-      color: #6c757d;
-      font-size: 0.85rem;
-    }
-    .sub-pm-text {
-      font-size: 1.1rem;
-      font-weight: 600;
-    }
-    .temp-val {
-      font-size: 1.8rem;
-      font-weight: bold;
-      color: #dc3545;
-    }
-    .humid-val {
-      font-size: 1.8rem;
-      font-weight: bold;
-      color: #0dcaf0;
-    }
-    .btn-mode-container {
-      display: flex;
-      border: 1px solid #ced4da;
-      border-radius: 6px;
-      overflow: hidden;
-    }
-    .btn-mode {
-      flex: 1;
-      border: none;
-      background: #ffffff;
-      color: #0d6efd;
-      padding: 8px 0;
-      font-weight: 500;
-      transition: all 0.2s;
-    }
-    .btn-mode.active {
-      background-color: #0d6efd;
-      color: #ffffff;
-    }
-    .btn-mode:first-child {
-      border-right: 1px solid #ced4da;
-    }
-    .stat-val {
-      font-size: 1.5rem;
-      font-weight: bold;
-    }
-    .status-badge {
-      font-size: 0.85rem;
-      padding: 6px 12px;
-      border-radius: 20px;
+    :root {
+      --bg-main: #f1f5f9;
+      --card-bg: rgba(255, 255, 255, 0.94);
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --accent-blue: #2563eb;
+      --accent-cyan: #06b6d4;
+      --border-subtle: rgba(226, 232, 240, 0.9);
+      --shadow-soft: 0 10px 30px -5px rgba(15, 23, 42, 0.05), 0 4px 12px -2px rgba(15, 23, 42, 0.03);
+      --shadow-hover: 0 18px 36px -8px rgba(15, 23, 42, 0.09);
     }
 
-    /* Avatar สถานะคุณภาพอากาศ */
-    .aqi-avatar {
-      width: 80px;
-      height: 80px;
-      border-radius: 50%;
-      background-color: #ffffff;
+    body {
+      background: radial-gradient(circle at 12% 10%, #e0f2fe 0%, transparent 38%),
+                  radial-gradient(circle at 88% 15%, #eef2ff 0%, transparent 40%),
+                  var(--bg-main);
+      color: var(--text-primary);
+      font-family: 'Prompt', sans-serif;
+      min-height: 100vh;
+    }
+
+    .num-font {
+      font-family: 'Plus Jakarta Sans', 'Prompt', sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    /* Modern Glass Navbar */
+    .navbar-modern {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0.85rem 0;
+    }
+
+    .brand-icon-wrap {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+    }
+
+    .nav-pill-switcher {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 4px;
+      border-radius: 12px;
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .nav-pill-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 9px;
+      transition: all 0.25s ease;
+    }
+
+    .nav-pill-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-pill-btn.active {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+
+    /* Modern Cards */
+    .modern-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      box-shadow: var(--shadow-soft);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .modern-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .card-header-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-secondary);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 2.8rem;
-      margin: 0 auto 10px auto;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+      gap: 6px;
     }
-    .aqi-pill {
-      display: inline-block;
-      padding: 6px 20px;
-      border-radius: 25px;
-      font-weight: bold;
-      font-size: 1rem;
-      color: #ffffff;
+
+    /* Connection Pill & Pulse */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      border: 1px solid transparent;
       transition: all 0.3s ease;
     }
 
-    /* Risk Level Box */
-    .risk-card {
+    .status-pill.online {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #a7f3d0;
+    }
+
+    .status-pill.offline {
+      background: #fef2f2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+
+    .status-pill.checking {
+      background: #f1f5f9;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .online .pulse-dot {
+      background: #10b981;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulseGreen 1.8s infinite;
+    }
+
+    .offline .pulse-dot {
+      background: #ef4444;
+    }
+
+    .checking .pulse-dot {
+      background: #94a3b8;
+    }
+
+    @keyframes pulseGreen {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* AQI Display */
+    .aqi-avatar-ring {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ffffff, #f8fafc);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.7rem;
+      margin: 0 auto 10px auto;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08), inset 0 0 0 3px rgba(16, 185, 129, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .aqi-pill {
+      display: inline-block;
+      padding: 5px 16px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+      transition: all 0.3s ease;
+    }
+
+    .pm25-hero-val {
+      font-size: 3.35rem;
+      font-weight: 800;
+      line-height: 1.05;
+      transition: color 0.3s ease;
+    }
+
+    .sub-pm-box {
+      background: #f8fafc;
       border-radius: 12px;
-      transition: all 0.3s;
+      padding: 8px 10px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .sub-pm-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    /* Temp & Humid Metric Tiles */
+    .env-tile {
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+    }
+
+    .env-tile.temp {
+      background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+      border: 1px solid #fecdd3;
+    }
+
+    .env-tile.humid {
+      background: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%);
+      border: 1px solid #a5f3fc;
+    }
+
+    .env-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+    }
+
+    .env-tile.temp .env-icon {
+      background: #ffffff;
+      color: #e11d48;
+      box-shadow: 0 4px 10px rgba(225, 29, 72, 0.12);
+    }
+
+    .env-tile.humid .env-icon {
+      background: #ffffff;
+      color: #0891b2;
+      box-shadow: 0 4px 10px rgba(8, 145, 178, 0.12);
+    }
+
+    .temp-val {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #be123c;
+      line-height: 1.1;
+    }
+
+    .humid-val {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #0e7490;
+      line-height: 1.1;
+    }
+
+    /* Segmented Mode Control */
+    .segmented-control {
+      display: flex;
+      background: #f1f5f9;
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .btn-mode {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #475569;
+      padding: 9px 0;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.25s ease;
+    }
+
+    .btn-mode.active {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+
+    /* Fan Speed Panel */
+    .fan-control-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .fan-spin {
+      display: inline-block;
+      animation: spinFan 2.5s linear infinite;
+    }
+
+    @keyframes spinFan {
+      100% { transform: rotate(360deg); }
+    }
+
+    .form-range::-webkit-slider-thumb {
+      background: #2563eb;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
+    }
+
+    /* Stat Cards */
+    .stat-card {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-icon-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .stat-val {
+      font-size: 1.85rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    /* Health Risk Gradients */
+    .risk-card {
+      border-radius: 20px;
+      border: none;
+      box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.16);
+      transition: all 0.35s ease;
+    }
+
+    .risk-low {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    }
+
+    .risk-moderate {
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+    }
+
+    .risk-high {
+      background: linear-gradient(135deg, #dc2626 0%, #f43f5e 100%);
+    }
+
+    .form-select, .form-control {
+      border-radius: 12px;
+      border-color: #cbd5e1;
+      padding: 0.55rem 0.85rem;
+    }
+
+    .form-select:focus, .form-control:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .symptom-chip {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .symptom-chip:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
     }
   </style>
 </head>
 <body>
 
-  <!-- ===== แถบเมนูด้านบน (NAVBAR) ===== -->
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4">
-    <div class="container" style="max-width: 1000px;">
-      <a class="navbar-brand fw-bold" href="#">
-        <i class="bi bi-wind text-info me-2"></i>SMART PURIFIER
+  <!-- ===== แถบเมนูด้านบน (MODERN NAVBAR) ===== -->
+  <nav class="navbar navbar-expand-lg navbar-dark navbar-modern sticky-top mb-4">
+    <div class="container" style="max-width: 1060px;">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2 m-0" href="#">
+        <span class="brand-icon-wrap">
+          <i class="bi bi-wind text-white fs-5"></i>
+        </span>
+        <div>
+          <span class="num-font tracking-tight d-block lh-1" style="font-size: 1.05rem;">SMART PURIFIER</span>
+          <small class="text-info fw-normal d-block" style="font-size: 0.68rem; letter-spacing: 0.04em;">IoT AIR QUALITY & HEALTH</small>
+        </div>
       </a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
         <span class="navbar-toggler-icon"></span>
       </button>
-      <div class="collapse navbar-collapse" id="navbarNav">
-        <ul class="navbar-nav ms-auto">
-          <li class="nav-item">
-            <button class="nav-link active px-3" id="tabDevice" onclick="switchTab('device')">
-              <i class="bi bi-cpu me-1"></i> แดชบอร์ดเครื่องฟอก
-            </button>
-          </li>
-          <li class="nav-item">
-            <button class="nav-link px-3" id="tabHealth" onclick="switchTab('health')">
-              <i class="bi bi-heart-pulse-fill me-1"></i> ประเมินความเสี่ยงสุขภาพ
-            </button>
-          </li>
-        </ul>
+
+      <div class="collapse navbar-collapse justify-content-end mt-2 mt-lg-0" id="navbarNav">
+        <div class="nav-pill-switcher">
+          <button class="nav-pill-btn active" id="tabDevice" onclick="switchTab('device')">
+            <i class="bi bi-grid-1x2-fill me-1"></i> แดชบอร์ดเครื่องฟอก
+          </button>
+          <button class="nav-pill-btn" id="tabHealth" onclick="switchTab('health')">
+            <i class="bi bi-heart-pulse-fill me-1"></i> ประเมินความเสี่ยงสุขภาพ
+          </button>
+        </div>
       </div>
     </div>
   </nav>
 
-  <div class="container pb-5" style="max-width: 1000px;">
+  <div class="container pb-5" style="max-width: 1060px;">
 
     <!-- ================= 1. หน้าแดชบอร์ดอุปกรณ์ (DEVICE SECTION) ================= -->
     <div id="deviceSection">
-      <div class="d-flex justify-content-between align-items-center mb-4">
-        <h4 class="fw-bold m-0 text-dark">ระบบควบคุมเครื่องฟอกอากาศ</h4>
-        <span id="connectionStatus" class="badge bg-secondary status-badge">⚪ ตรวจสอบสถานะ ESP32...</span>
+      <!-- Page Header -->
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+          <h4 class="fw-bold m-0 text-dark">ระบบควบคุมและติดตามคุณภาพอากาศ</h4>
+          <p class="text-muted small m-0">แสดงค่าฝุ่นละออง สภาพแวดล้อม และสั่งการเครื่องฟอกอากาศแบบเรียลไทม์</p>
+        </div>
+        <span id="connectionStatus" class="status-pill checking">
+          <span class="pulse-dot"></span>
+          <span id="connectionStatusText">กำลังตรวจสอบสถานะ ESP32...</span>
+        </span>
       </div>
 
       <!-- Top Cards Layout -->
-      <div class="row g-3 mb-4">
+      <div class="row g-4 mb-4">
         
         <!-- 1. PM Dust Card -->
-        <div class="col-md-4">
-          <div class="card p-3 text-center shadow-sm h-100 d-flex flex-column justify-content-between">
-            <div class="text-dark fw-semibold">ระดับค่าฝุ่นปัจจุบัน</div>
+        <div class="col-lg-4 col-md-6">
+          <div class="modern-card p-4 text-center h-100 d-flex flex-column justify-content-between">
+            <div class="card-header-label">
+              <i class="bi bi-cloud-haze2-fill text-primary"></i> ระดับค่าฝุ่นปัจจุบัน
+            </div>
 
-            <div class="my-2">
-              <div id="aqiAvatar" class="aqi-avatar">😊</div>
-              <div id="aqiPill" class="aqi-pill bg-success">คุณภาพอากาศดีมาก</div>
+            <div class="my-3">
+              <div id="aqiAvatar" class="aqi-avatar-ring">😊</div>
+              <div id="aqiPill" class="aqi-pill" style="background-color: #10b981;">คุณภาพอากาศดีมาก</div>
             </div>
             
-            <div class="my-1">
-              <div id="pm25Val" class="card-val text-success">0</div>
-              <div class="unit-text">PM 2.5 (ug/m³)</div>
+            <div class="my-2">
+              <div id="pm25Val" class="pm25-hero-val num-font text-success">0</div>
+              <div class="text-muted small fw-medium mt-1">PM 2.5 (µg/m³)</div>
             </div>
 
-            <div class="row pt-2 border-top">
-              <div class="col-6 border-end">
-                <span class="unit-text d-block">PM 1.0</span>
-                <span id="pm10Val" class="sub-pm-text text-primary">0</span> <small class="unit-text">ug/m³</small>
+            <div class="row g-2 pt-3 mt-2 border-top">
+              <div class="col-6">
+                <div class="sub-pm-box">
+                  <span class="text-muted d-block" style="font-size: 0.75rem;">PM 1.0</span>
+                  <span id="pm10Val" class="sub-pm-val num-font text-primary">0</span>
+                  <small class="text-muted" style="font-size: 0.72rem;">µg/m³</small>
+                </div>
               </div>
               <div class="col-6">
-                <span class="unit-text d-block">PM 10</span>
-                <span id="pm100Val" class="sub-pm-text text-warning">0</span> <small class="unit-text">ug/m³</small>
+                <div class="sub-pm-box">
+                  <span class="text-muted d-block" style="font-size: 0.75rem;">PM 10</span>
+                  <span id="pm100Val" class="sub-pm-val num-font text-warning">0</span>
+                  <small class="text-muted" style="font-size: 0.72rem;">µg/m³</small>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
         <!-- 2. Temp / Humid Card -->
-        <div class="col-md-4">
-          <div class="card p-3 text-center shadow-sm h-100 d-flex flex-column justify-content-between">
-            <div class="text-dark fw-semibold">อุณหภูมิ / ความชื้น</div>
-            <div class="my-auto">
-              <div id="tempVal" class="temp-val mb-1">0.0 °C</div>
-              <div id="humidVal" class="humid-val">0.0 %</div>
+        <div class="col-lg-4 col-md-6">
+          <div class="modern-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div class="card-header-label mb-3">
+              <i class="bi bi-thermometer-half text-danger"></i> สภาพอากาศภายในห้อง
             </div>
-            <div></div>
+
+            <div class="d-flex flex-column gap-3 my-auto">
+              <!-- Temperature Tile -->
+              <div class="env-tile temp">
+                <div>
+                  <span class="text-muted small fw-medium d-block">อุณหภูมิ (Temperature)</span>
+                  <div id="tempVal" class="temp-val num-font mt-1">0.0 °C</div>
+                </div>
+                <div class="env-icon">
+                  <i class="bi bi-thermometer-sun"></i>
+                </div>
+              </div>
+
+              <!-- Humidity Tile -->
+              <div class="env-tile humid">
+                <div>
+                  <span class="text-muted small fw-medium d-block">ความชื้นสัมพัทธ์ (Humidity)</span>
+                  <div id="humidVal" class="humid-val num-font mt-1">0.0 %</div>
+                </div>
+                <div class="env-icon">
+                  <i class="bi bi-droplet-half"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-center mt-3 pt-2 border-top">
+              <small class="text-muted" style="font-size: 0.76rem;">
+                <i class="bi bi-broadcast me-1 text-info"></i>อัปเดตข้อมูลจากเซ็นเซอร์อัตโนมัติ
+              </small>
+            </div>
           </div>
         </div>
 
         <!-- 3. Control Card -->
-        <div class="col-md-4">
-          <div class="card p-3 text-center shadow-sm h-100">
-            <div class="text-dark fw-semibold mb-3">ควบคุมการทำงาน</div>
+        <div class="col-lg-4 col-md-12">
+          <div class="modern-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div class="card-header-label mb-3">
+              <i class="bi bi-sliders2 text-primary"></i> ควบคุมการทำงาน
+            </div>
             
-            <div class="btn-mode-container mb-3">
-              <button id="btnAuto" class="btn-mode active" onclick="setMode(true)">AUTO</button>
-              <button id="btnManual" class="btn-mode" onclick="setMode(false)">MANUAL</button>
+            <div>
+              <label class="text-muted small fw-medium mb-2 d-block text-start">โหมดการทำงาน (Operation Mode)</label>
+              <div class="segmented-control mb-4">
+                <button id="btnAuto" class="btn-mode active" onclick="setMode(true)">
+                  <i class="bi bi-magic me-1"></i> AUTO
+                </button>
+                <button id="btnManual" class="btn-mode" onclick="setMode(false)">
+                  <i class="bi bi-hand-index-thumb me-1"></i> MANUAL
+                </button>
+              </div>
+
+              <div class="fan-control-box">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="small fw-semibold text-dark">
+                    <i id="fanIcon" class="bi bi-fan text-primary me-1"></i> ความเร็วพัดลม
+                  </span>
+                  <span class="badge bg-primary rounded-pill px-3 py-1 num-font fs-6">
+                    <span id="speedLabel">0</span>%
+                  </span>
+                </div>
+                <input type="range" class="form-range my-2" id="fanSlider" min="0" max="100" value="0" oninput="updateSpeedLabel(this.value)" onchange="setFanSpeed(this.value)">
+                <div class="d-flex justify-content-between text-muted" style="font-size: 0.72rem;">
+                  <span>0% (ปิด)</span>
+                  <span>50%</span>
+                  <span>100% (สูงสุด)</span>
+                </div>
+              </div>
             </div>
 
-            <div class="mt-2">
-              <input type="range" class="form-range" id="fanSlider" min="0" max="100" value="0" oninput="updateSpeedLabel(this.value)" onchange="setFanSpeed(this.value)">
-              <div class="text-center mt-2">
-                <small class="text-dark">ความเร็วพัดลม: <span id="speedLabel">0</span>%</small>
-              </div>
+            <div class="text-center mt-3 pt-2 border-top">
+              <small id="modeHintText" class="text-muted" style="font-size: 0.76rem;">
+                โหมดอัตโนมัติ: ปรับรอบพัดลมตามค่าฝุ่น PM 2.5
+              </small>
             </div>
           </div>
         </div>
@@ -211,50 +572,82 @@
       </div>
 
       <!-- Statistics Section (ตามวันที่ที่เลือก / วันที่ล่าสุด) -->
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <span class="fw-semibold text-secondary small">
-          <i class="bi bi-calendar-check me-1"></i>สรุปค่าสถิติประจำวันที่เลือก: <span id="latestDateBadge" class="badge bg-primary text-white">-</span>
-        </span>
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="fw-semibold text-dark small">
+            <i class="bi bi-bar-chart-line-fill text-primary me-1"></i>สรุปค่าสถิติประจำวันที่เลือก
+          </span>
+          <span id="latestDateBadge" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3">-</span>
+        </div>
       </div>
+
       <div class="row g-3 mb-4">
         <div class="col-md-4">
-          <div class="card p-3 text-center shadow-sm bg-white">
-            <div class="unit-text fw-semibold text-uppercase">PM 2.5 เฉลี่ย</div>
-            <div id="statAvg" class="stat-val text-primary my-1">0</div>
-            <div class="unit-text">ug/m³</div>
+          <div class="modern-card stat-card p-3 px-4 bg-white d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted small fw-medium">PM 2.5 เฉลี่ย (AVG)</div>
+              <div class="d-flex align-items-baseline gap-1 mt-1">
+                <span id="statAvg" class="stat-val num-font text-primary">0</span>
+                <small class="text-muted">µg/m³</small>
+              </div>
+            </div>
+            <div class="stat-icon-badge bg-primary-subtle text-primary">
+              <i class="bi bi-activity"></i>
+            </div>
           </div>
         </div>
+
         <div class="col-md-4">
-          <div class="card p-3 text-center shadow-sm bg-white">
-            <div class="unit-text fw-semibold text-uppercase">PM 2.5 สูงสุด (MAX)</div>
-            <div id="statMax" class="stat-val text-danger my-1">0</div>
-            <div class="unit-text">ug/m³</div>
+          <div class="modern-card stat-card p-3 px-4 bg-white d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted small fw-medium">PM 2.5 สูงสุด (MAX)</div>
+              <div class="d-flex align-items-baseline gap-1 mt-1">
+                <span id="statMax" class="stat-val num-font text-danger">0</span>
+                <small class="text-muted">µg/m³</small>
+              </div>
+            </div>
+            <div class="stat-icon-badge bg-danger-subtle text-danger">
+              <i class="bi bi-graph-up-arrow"></i>
+            </div>
           </div>
         </div>
+
         <div class="col-md-4">
-          <div class="card p-3 text-center shadow-sm bg-white">
-            <div class="unit-text fw-semibold text-uppercase">PM 2.5 ต่ำสุด (MIN)</div>
-            <div id="statMin" class="stat-val text-success my-1">0</div>
-            <div class="unit-text">ug/m³</div>
+          <div class="modern-card stat-card p-3 px-4 bg-white d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted small fw-medium">PM 2.5 ต่ำสุด (MIN)</div>
+              <div class="d-flex align-items-baseline gap-1 mt-1">
+                <span id="statMin" class="stat-val num-font text-success">0</span>
+                <small class="text-muted">µg/m³</small>
+              </div>
+            </div>
+            <div class="stat-icon-badge bg-success-subtle text-success">
+              <i class="bi bi-graph-down-arrow"></i>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- Data Logging Chart -->
-      <div class="card p-4 shadow-sm">
+      <div class="modern-card p-4">
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-          <h6 class="fw-bold text-dark m-0">ประวัติค่าฝุ่นย้อนหลัง (Data Logging)</h6>
+          <div>
+            <h6 class="fw-bold text-dark m-0">
+              <i class="bi bi-clock-history text-primary me-2"></i>ประวัติค่าฝุ่นย้อนหลัง (Data Logging)
+            </h6>
+            <small class="text-muted" style="font-size: 0.78rem;">เลือกวันที่เพื่อดูแนวโน้มการเปลี่ยนแปลงของค่าฝุ่นตลอดทั้งวัน</small>
+          </div>
           <div class="d-flex align-items-center gap-2 flex-wrap">
-            <label for="logDateSelect" class="small text-muted mb-0">
-              <i class="bi bi-calendar3 me-1"></i>เลือกวันที่:
+            <label for="logDateSelect" class="small text-muted mb-0 fw-medium">
+              <i class="bi bi-calendar3 me-1"></i>วันที่:
             </label>
-            <select id="logDateSelect" class="form-select form-select-sm" style="width: auto; min-width: 155px;" onchange="onDateSelectionChange()">
+            <select id="logDateSelect" class="form-select form-select-sm shadow-none" style="width: auto; min-width: 165px;" onchange="onDateSelectionChange()">
               <option value="latest">วันที่ล่าสุด</option>
             </select>
-            <span id="logCountBadge" class="badge bg-light text-dark border">0 รายการ</span>
+            <span id="logCountBadge" class="badge bg-light text-secondary border rounded-pill px-3 py-2">0 รายการ</span>
           </div>
         </div>
-        <div style="position: relative; height:280px;">
+        <div style="position: relative; height:300px;">
           <canvas id="logChart"></canvas>
         </div>
       </div>
@@ -265,18 +658,20 @@
       <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
           <h4 class="fw-bold m-0 text-dark">ระบบประเมินความเสี่ยงสุขภาพ & คำแนะนำรายบุคคล</h4>
-          <small class="text-muted">ประเมินผลกระทบจากสภาพอากาศและฝุ่น PM2.5 ตามข้อมูลสุขภาพของคุณ</small>
+          <p class="text-muted small m-0">วิเคราะห์ผลกระทบจากค่าฝุ่น PM 2.5 ปัจจุบันร่วมกับข้อมูลสุขภาพของคุณ</p>
         </div>
       </div>
 
       <div class="row g-4">
         <!-- ฝั่งซ้าย: ฟอร์มเลือกกลุ่มผู้ใช้งาน / ประวัติสุขภาพ -->
-        <div class="col-md-5">
-          <div class="card p-4 shadow-sm h-100">
-            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-person-lines-fill text-primary me-2"></i>ข้อมูลโปรไฟล์ผู้ใช้งาน</h6>
+        <div class="col-lg-5">
+          <div class="modern-card p-4 h-100 d-flex flex-column">
+            <h6 class="fw-bold text-dark mb-3">
+              <i class="bi bi-person-badge-fill text-primary me-2"></i>ข้อมูลโปรไฟล์ผู้ใช้งาน
+            </h6>
             
             <div class="mb-3">
-              <label class="form-label small fw-bold">กลุ่มผู้ใช้งาน</label>
+              <label class="form-label small fw-semibold text-secondary">กลุ่มผู้ใช้งาน</label>
               <select id="userGroup" class="form-select" onchange="calculateHealthRisk()">
                 <option value="general">บุคคลทั่วไป (สุขภาพแข็งแรง)</option>
                 <option value="child">เด็ก / ทารก</option>
@@ -287,64 +682,70 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-bold">ระยะเวลาที่สัมผัสอากาศนี้ (ชั่วโมง/วัน)</label>
-              <input type="number" id="exposureHours" class="form-control" value="8" min="1" max="24" onchange="calculateHealthRisk()">
+              <label class="form-label small fw-semibold text-secondary">ระยะเวลาที่สัมผัสอากาศนี้ (ชั่วโมง/วัน)</label>
+              <input type="number" id="exposureHours" class="form-control num-font" value="8" min="1" max="24" onchange="calculateHealthRisk()">
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-bold">อาการผิดปกติปัจจุบัน (ถ้ามี)</label>
-              <div class="form-check">
-                <input class="form-check-input" type="checkbox" id="sympCough" onchange="calculateHealthRisk()">
-                <label class="form-check-label small" for="sympCough">ไอ / ระคายคอ</label>
+              <label class="form-label small fw-semibold text-secondary d-block mb-2">อาการผิดปกติปัจจุบัน (ถ้ามี)</label>
+              <div class="symptom-chip form-check">
+                <input class="form-check-input ms-0 me-2" type="checkbox" id="sympCough" onchange="calculateHealthRisk()">
+                <label class="form-check-label small fw-medium" for="sympCough">ไอ / ระคายคอ</label>
               </div>
-              <div class="form-check">
-                <input class="form-check-input" type="checkbox" id="sympEye" onchange="calculateHealthRisk()">
-                <label class="form-check-label small" for="sympEye">แสบตา / ตาแดง</label>
+              <div class="symptom-chip form-check">
+                <input class="form-check-input ms-0 me-2" type="checkbox" id="sympEye" onchange="calculateHealthRisk()">
+                <label class="form-check-label small fw-medium" for="sympEye">แสบตา / ตาแดง</label>
               </div>
-              <div class="form-check">
-                <input class="form-check-input" type="checkbox" id="sympBreath" onchange="calculateHealthRisk()">
-                <label class="form-check-label small" for="sympBreath">หายใจขัด / แน่นหน้าอก</label>
+              <div class="symptom-chip form-check">
+                <input class="form-check-input ms-0 me-2" type="checkbox" id="sympBreath" onchange="calculateHealthRisk()">
+                <label class="form-check-label small fw-medium" for="sympBreath">หายใจขัด / แน่นหน้าอก</label>
               </div>
             </div>
 
-            <div class="alert alert-info p-2 mt-auto mb-0" style="font-size: 0.8rem;">
-              <i class="bi bi-info-circle me-1"></i> ระบบจะนำค่า PM2.5, อุณหภูมิ และความชื้นจากเซ็นเซอร์มาประเมินร่วมกับโปรไฟล์นี้อัตโนมัติ
+            <div class="alert alert-primary border-0 bg-primary-subtle text-primary-emphasis p-3 mt-auto mb-0 rounded-4" style="font-size: 0.8rem;">
+              <i class="bi bi-info-circle-fill me-1"></i> ระบบจะดึงค่า PM2.5, อุณหภูมิ และความชื้นแบบเรียลไทม์มาคำนวณความเสี่ยงร่วมกับโปรไฟล์นี้อัตโนมัติ
             </div>
           </div>
         </div>
 
         <!-- ฝั่งขวา: ผลการประเมินความเสี่ยง + คำแนะนำ -->
-        <div class="col-md-7">
+        <div class="col-lg-7">
           
           <!-- Card ผลการประเมินดัชนีความเสี่ยง -->
-          <div id="riskCard" class="card p-4 shadow-sm mb-4 risk-card bg-success text-white">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="fw-bold uppercase"><i class="bi bi-shield-heart me-2"></i>ระดับความเสี่ยงสุขภาพของคุณ</span>
-              <span id="riskBadge" class="badge bg-light text-dark fs-6">ความเสี่ยงต่ำ 🟢</span>
+          <div id="riskCard" class="card p-4 mb-4 risk-card risk-low text-white">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+              <span class="fw-semibold small text-uppercase tracking-wider">
+                <i class="bi bi-shield-heart me-2"></i>ระดับความเสี่ยงสุขภาพของคุณ
+              </span>
+              <span id="riskBadge" class="badge bg-white text-dark rounded-pill px-3 py-2 fw-semibold">ความเสี่ยงต่ำ 🟢</span>
             </div>
-            <div class="display-5 fw-bold my-2" id="riskScoreText">ปกติ (Normal)</div>
+            <div class="display-6 fw-bold my-2" id="riskScoreText">ปกติ (Low Risk)</div>
             <p class="m-0 opacity-90 small" id="riskDesc">
               คุณภาพอากาศในห้องอยู่ในเกณฑ์ปลอดภัย ไม่ส่งผลกระทบต่อสุขภาพในกลุ่มของคุณ
             </p>
           </div>
 
           <!-- Card คำแนะนำรายบุคคล -->
-          <div class="card p-4 shadow-sm mb-4">
-            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-clipboard2-check text-success me-2"></i>คำแนะนำการปฏิบัติตนรายบุคคล</h6>
+          <div class="modern-card p-4 mb-4">
+            <h6 class="fw-bold text-dark mb-3">
+              <i class="bi bi-clipboard2-check-fill text-success me-2"></i>คำแนะนำการปฏิบัติตนรายบุคคล
+            </h6>
             <ul class="list-group list-group-flush small" id="adviceList">
-              <li class="list-group-item px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>ทำกิจกรรมในห้องได้ตามปกติ</li>
-              <li class="list-group-item px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>เปิดระบายอากาศภายนอกได้หากอากาศถ่ายเทดี</li>
+              <li class="list-group-item bg-transparent px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>สามารถทำกิจกรรมภายในห้องได้ตามปกติ</li>
+              <li class="list-group-item bg-transparent px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>เปิดระบายอากาศภายนอกได้ช่วงสั้นๆ หากอากาศถ่ายเทสะดวก</li>
             </ul>
           </div>
 
           <!-- Card แนะนำการตั้งค่าเครื่องฟอก -->
-          <div class="card p-4 shadow-sm">
-            <h6 class="fw-bold text-dark mb-2"><i class="bi bi-sliders text-warning me-2"></i>คำแนะนำการตั้งค่าเครื่องฟอกอากาศ</h6>
+          <div class="modern-card p-4">
+            <h6 class="fw-bold text-dark mb-2">
+              <i class="bi bi-sliders text-warning me-2"></i>คำแนะนำการตั้งค่าเครื่องฟอกอากาศ
+            </h6>
             <p class="small text-muted mb-3" id="purifierAdviseText">
               ตั้งค่าเครื่องฟอกให้อยู่ในโหมดอัตโนมัติ (AUTO Mode) พัดลมจะปรับความเร็วตามระดับฝุ่นโดยอัตโนมัติ
             </p>
             <div class="d-flex gap-2">
-              <button class="btn btn-primary btn-sm rounded-pill px-3" onclick="setMode(true)">
+              <button class="btn btn-primary btn-sm rounded-pill px-4 py-2 fw-medium shadow-sm" onclick="setMode(true)">
                 <i class="bi bi-magic me-1"></i> สลับเป็นโหมด AUTO ทันที
               </button>
             </div>
@@ -377,7 +778,7 @@
         healthSec.style.display = 'block';
         tabDevice.classList.remove('active');
         tabHealth.classList.add('active');
-        calculateHealthRisk(); // คำนวณความเสี่ยงทันทีเมื่อเปิดหน้านี้
+        calculateHealthRisk();
       }
     }
 
@@ -389,12 +790,10 @@
     firebase.initializeApp(firebaseConfig);
     const database = firebase.database();
 
-    // ตัวแปรเก็บค่าเซ็นเซอร์ล่าสุดไว้ใช้คำนวณความเสี่ยง
     let currentPM25 = 0;
     let currentTemp = 0;
     let currentHumid = 0;
 
-    // ตัวแปรเก็บข้อมูลประวัติทั้งหมด และวันที่ที่เลือก
     let allParsedLogs = [];
     let selectedLogDate = "";
 
@@ -404,19 +803,25 @@
 
     setInterval(() => {
       const statusElem = document.getElementById('connectionStatus');
+      const statusText = document.getElementById('connectionStatusText');
       const now = Date.now();
 
       if (lastSeenTime > 0 && (now - lastSeenTime <= offlineTimeoutMs)) {
-        statusElem.className = "badge bg-success status-badge";
-        statusElem.innerText = "🟢 ESP32 ออนไลน์";
+        statusElem.className = "status-pill online";
+        statusText.innerText = "ESP32 ออนไลน์";
       } else {
-        statusElem.className = "badge bg-danger status-badge";
-        statusElem.innerText = "🔴 ESP32 ออฟไลน์ / ขาดการติดต่อ";
+        statusElem.className = "status-pill offline";
+        statusText.innerText = "ESP32 ออฟไลน์ / ขาดการติดต่อ";
       }
     }, 3000);
 
-    // ===== 4. Chart.js Initialization =====
+    // ===== 4. Chart.js Initialization (Modern Gradient Style) =====
     const ctx = document.getElementById('logChart').getContext('2d');
+    const pm25Gradient = ctx.createLinearGradient(0, 0, 0, 280);
+    pm25Gradient.addColorStop(0, 'rgba(16, 185, 129, 0.25)');
+    pm25Gradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+    Chart.defaults.font.family = "'Prompt', sans-serif";
     const logChart = new Chart(ctx, {
       type: 'line',
       data: {
@@ -425,38 +830,50 @@
           {
             label: 'PM 2.5',
             data: [],
-            borderColor: '#28a745',
-            backgroundColor: 'rgba(40, 167, 69, 0.05)',
-            borderWidth: 2,
-            pointRadius: 2,
+            borderColor: '#10b981',
+            backgroundColor: pm25Gradient,
+            borderWidth: 2.5,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: '#10b981',
             fill: true,
-            tension: 0.2
+            tension: 0.35
           },
           {
             label: 'PM 1.0',
             data: [],
-            borderColor: '#0d6efd',
-            borderWidth: 1.5,
+            borderColor: '#3b82f6',
+            borderWidth: 2,
             pointRadius: 0,
+            pointHoverRadius: 4,
             fill: false,
-            tension: 0.2
+            tension: 0.35
           },
           {
             label: 'PM 10',
             data: [],
-            borderColor: '#ffc107',
-            borderWidth: 1.5,
+            borderColor: '#f59e0b',
+            borderWidth: 2,
             pointRadius: 0,
+            pointHoverRadius: 4,
             fill: false,
-            tension: 0.2
+            tension: 0.35
           }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        interaction: {
+          mode: 'index',
+          intersect: false
+        },
         scales: {
-          y: { beginAtZero: true, grid: { color: '#e9ecef' } },
+          y: {
+            beginAtZero: true,
+            grid: { color: 'rgba(226, 232, 240, 0.7)' },
+            border: { display: false }
+          },
           x: {
             grid: { display: false },
             ticks: {
@@ -467,7 +884,20 @@
           }
         },
         plugins: {
-          legend: { display: true, position: 'top' }
+          legend: {
+            display: true,
+            position: 'top',
+            labels: {
+              usePointStyle: true,
+              boxWidth: 8,
+              padding: 16
+            }
+          },
+          tooltip: {
+            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+            padding: 12,
+            cornerRadius: 10
+          }
         }
       }
     });
@@ -560,18 +990,15 @@
       const selectElem = document.getElementById('logDateSelect');
       if (allParsedLogs.length === 0) return;
 
-      // รวบรวมวันที่ทั้งหมดที่มีในข้อมูล เรียงจากล่าสุดไปเก่าสุด
       const uniqueDates = Array.from(new Set(allParsedLogs.map(item => item.date)))
         .sort((a, b) => getDateSortKey(b).localeCompare(getDateSortKey(a)));
 
       const latestDate = uniqueDates[0];
 
-      // หากยังไม่เคยเลือก หรือวันที่เคยเลือกไม่มีในรายการแล้ว ให้ใช้วันที่ล่าสุด
       if (!selectedLogDate || !uniqueDates.includes(selectedLogDate)) {
         selectedLogDate = latestDate;
       }
 
-      // อัปเดตตัวเลือกใน Dropdown เฉพาะเมื่อรายการเปลี่ยน
       const currentOptions = Array.from(selectElem.options).map(o => o.value);
       const expectedOptions = uniqueDates;
       if (JSON.stringify(currentOptions) !== JSON.stringify(expectedOptions)) {
@@ -649,40 +1076,40 @@
       const purifierAdviseText = document.getElementById('purifierAdviseText');
 
       if (riskScore < 25) {
-        riskCard.className = "card p-4 shadow-sm mb-4 risk-card bg-success text-white";
+        riskCard.className = "card p-4 mb-4 risk-card risk-low text-white";
         riskBadge.innerText = "ความเสี่ยงต่ำ 🟢";
         riskScoreText.innerText = "ปกติ (Low Risk)";
         riskDesc.innerText = "คุณภาพอากาศในพื้นที่อยู่ในเกณฑ์ปลอดภัย ไม่ส่งผลกระทบต่อสุขภาพในกลุ่มของคุณ";
         
         adviceList.innerHTML = `
-          <li class="list-group-item px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>ทำกิจกรรมในห้องได้ตามปกติ</li>
-          <li class="list-group-item px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>เปิดระบายอากาศภายนอกได้หากอากาศถ่ายเทดี</li>
+          <li class="list-group-item bg-transparent px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>ทำกิจกรรมในห้องได้ตามปกติ</li>
+          <li class="list-group-item bg-transparent px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>เปิดระบายอากาศภายนอกได้หากอากาศถ่ายเทดี</li>
         `;
         purifierAdviseText.innerText = "สามารถเปิดเครื่องฟอกอากาศในโหมดเบา หรือตั้งค่า AUTO ไว้เพื่อรักษาคุณภาพอากาศ";
 
       } else if (riskScore < 60) {
-        riskCard.className = "card p-4 shadow-sm mb-4 risk-card bg-warning text-dark";
+        riskCard.className = "card p-4 mb-4 risk-card risk-moderate text-dark";
         riskBadge.innerText = "ความเสี่ยงปานกลาง 🟡";
         riskScoreText.innerText = "ปานกลาง (Moderate Risk)";
         riskDesc.innerText = "สภาพอากาศเริ่มมีผลกระทบเล็กน้อย อาจระคายเคืองต่อกลุ่มเปราะบางหรือผู้ที่มีโรคประจำตัว";
 
         adviceList.innerHTML = `
-          <li class="list-group-item px-0"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>ควรปิดประตูหน้าต่างเพื่อลดฝุ่นสะสมจากภายนอก</li>
-          <li class="list-group-item px-0"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>กลุ่มเปราะบาง/ผู้ป่วยภูมิแพ้ สวมหน้ากากอนามัยหากต้องออกนอกห้อง</li>
-          <li class="list-group-item px-0"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>จิบน้ำบ่อยๆ เพื่อบรรเทาอาการระคายคอ</li>
+          <li class="list-group-item bg-transparent px-0"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>ควรปิดประตูหน้าต่างเพื่อลดฝุ่นสะสมจากภายนอก</li>
+          <li class="list-group-item bg-transparent px-0"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>กลุ่มเปราะบาง/ผู้ป่วยภูมิแพ้ สวมหน้ากากอนามัยหากต้องออกนอกห้อง</li>
+          <li class="list-group-item bg-transparent px-0"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>จิบน้ำบ่อยๆ เพื่อบรรเทาอาการระคายคอ</li>
         `;
         purifierAdviseText.innerText = "แนะนำให้เปิดเครื่องฟอกอากาศในโหมด AUTO หรือปรับพัดลมความเร็ว 50-70%";
 
       } else {
-        riskCard.className = "card p-4 shadow-sm mb-4 risk-card bg-danger text-white";
+        riskCard.className = "card p-4 mb-4 risk-card risk-high text-white";
         riskBadge.innerText = "ความเสี่ยงสูง 🔴";
         riskScoreText.innerText = "อันตรายต่อสุขภาพ (High Risk)";
         riskDesc.innerText = "ปริมาณฝุ่นหรืออาการผิดปกติอยู่ในระดับสูง มีผลกระทบต่อระบบทางเดินหายใจอย่างชัดเจน";
 
         adviceList.innerHTML = `
-          <li class="list-group-item px-0"><i class="bi bi-x-circle-fill text-danger me-2"></i>หลีกเลี่ยงการทำกิจกรรมที่ใช้แรงมากภายในห้อง</li>
-          <li class="list-group-item px-0"><i class="bi bi-x-circle-fill text-danger me-2"></i>ปิดห้องให้มิดชิด และเปิดเครื่องฟอกอากาศตลอดเวลา</li>
-          <li class="list-group-item px-0"><i class="bi bi-exclamation-octagon-fill text-danger me-2"></i>หากมีอาการแน่นหน้าอก หายใจติดขัด ควรีบพบแพทย์ทันที</li>
+          <li class="list-group-item bg-transparent px-0"><i class="bi bi-x-circle-fill text-danger me-2"></i>หลีกเลี่ยงการทำกิจกรรมที่ใช้แรงมากภายในห้อง</li>
+          <li class="list-group-item bg-transparent px-0"><i class="bi bi-x-circle-fill text-danger me-2"></i>ปิดห้องให้มิดชิด และเปิดเครื่องฟอกอากาศตลอดเวลา</li>
+          <li class="list-group-item bg-transparent px-0"><i class="bi bi-exclamation-octagon-fill text-danger me-2"></i>หากมีอาการแน่นหน้าอก หายใจติดขัด ควรีบพบแพทย์ทันที</li>
         `;
         purifierAdviseText.innerText = "ควรเปิดเครื่องฟอกอากาศความเร็วแรงสุด (100% / MAX) ทันทีเพื่อเร่งกรองฝุ่นในห้อง";
       }
@@ -699,21 +1126,30 @@
 
     function updateSpeedLabel(val) {
       document.getElementById('speedLabel').innerText = val;
+      const fanIcon = document.getElementById('fanIcon');
+      if (Number(val) > 0) {
+        fanIcon.classList.add('fan-spin');
+      } else {
+        fanIcon.classList.remove('fan-spin');
+      }
     }
 
     function updateUIState(isAuto) {
       const btnAuto = document.getElementById('btnAuto');
       const btnManual = document.getElementById('btnManual');
       const slider = document.getElementById('fanSlider');
+      const hint = document.getElementById('modeHintText');
 
       if (isAuto) {
         btnAuto.classList.add('active');
         btnManual.classList.remove('active');
         slider.disabled = true;
+        hint.innerText = "โหมดอัตโนมัติ: ปรับรอบพัดลมตามค่าฝุ่น PM 2.5";
       } else {
         btnManual.classList.add('active');
         btnAuto.classList.remove('active');
         slider.disabled = false;
+        hint.innerText = "โหมดกำหนดเอง: เลื่อนแถบเพื่อปรับความเร็วพัดลมได้อิสระ";
       }
     }
 
@@ -725,32 +1161,39 @@
 
       if (pm25 <= 15) {
         avatar.innerText = "😊";
+        avatar.style.boxShadow = "0 8px 20px rgba(16, 185, 129, 0.16), inset 0 0 0 3px rgba(16, 185, 129, 0.3)";
         pill.innerText = "คุณภาพอากาศดีมาก";
-        pill.style.backgroundColor = "#28a745";
-        pmElem.className = "card-val text-success";
+        pill.style.backgroundColor = "#10b981";
+        pill.style.color = "#ffffff";
+        pmElem.className = "pm25-hero-val num-font text-success";
       } else if (pm25 <= 37.5) {
         avatar.innerText = "🙂";
+        avatar.style.boxShadow = "0 8px 20px rgba(132, 204, 22, 0.16), inset 0 0 0 3px rgba(132, 204, 22, 0.3)";
         pill.innerText = "คุณภาพอากาศดี";
-        pill.style.backgroundColor = "#9ec55d";
-        pmElem.className = "card-val text-success";
+        pill.style.backgroundColor = "#84cc16";
+        pill.style.color = "#ffffff";
+        pmElem.className = "pm25-hero-val num-font text-success";
       } else if (pm25 <= 75) {
         avatar.innerText = "😐";
+        avatar.style.boxShadow = "0 8px 20px rgba(245, 158, 11, 0.18), inset 0 0 0 3px rgba(245, 158, 11, 0.35)";
         pill.innerText = "ปานกลาง";
-        pill.style.backgroundColor = "#ffc107";
-        pill.style.color = "#000000";
-        pmElem.className = "card-val text-warning";
+        pill.style.backgroundColor = "#f59e0b";
+        pill.style.color = "#ffffff";
+        pmElem.className = "pm25-hero-val num-font text-warning";
       } else if (pm25 <= 150) {
         avatar.innerText = "😷";
+        avatar.style.boxShadow = "0 8px 20px rgba(249, 115, 22, 0.2), inset 0 0 0 3px rgba(249, 115, 22, 0.35)";
         pill.innerText = "เริ่มมีผลกระทบต่อสุขภาพ";
-        pill.style.backgroundColor = "#fd7e14";
+        pill.style.backgroundColor = "#f97316";
         pill.style.color = "#ffffff";
-        pmElem.className = "card-val text-danger";
+        pmElem.className = "pm25-hero-val num-font text-danger";
       } else {
         avatar.innerText = "😱";
+        avatar.style.boxShadow = "0 8px 20px rgba(239, 68, 68, 0.22), inset 0 0 0 3px rgba(239, 68, 68, 0.4)";
         pill.innerText = "มีผลกระทบต่อสุขภาพ";
-        pill.style.backgroundColor = "#dc3545";
+        pill.style.backgroundColor = "#ef4444";
         pill.style.color = "#ffffff";
-        pmElem.className = "card-val text-danger";
+        pmElem.className = "pm25-hero-val num-font text-danger";
       }
     }
 
@@ -761,8 +1204,9 @@
         lastSeenTime = Date.now();
 
         const statusElem = document.getElementById('connectionStatus');
-        statusElem.className = "badge bg-success status-badge";
-        statusElem.innerText = "🟢 ESP32 ออนไลน์";
+        const statusText = document.getElementById('connectionStatusText');
+        statusElem.className = "status-pill online";
+        statusText.innerText = "ESP32 ออนไลน์";
 
         currentPM25 = data.pm25 !== undefined ? data.pm25 : 0;
         currentTemp = data.temp !== undefined ? data.temp : 0;
@@ -789,12 +1233,11 @@
         if (data.isAuto !== undefined) updateUIState(data.isAuto);
         if (data.fanSpeed !== undefined) {
           document.getElementById('fanSlider').value = data.fanSpeed;
-          document.getElementById('speedLabel').innerText = data.fanSpeed;
+          updateSpeedLabel(data.fanSpeed);
         }
       }
     });
 
-    // ดึงข้อมูลย้อนหลัง 500 รายการล่าสุด เพื่อให้สามารถเลือกดูย้อนหลังได้หลายวัน
     database.ref('/air_purifier/logs').limitToLast(500).on('value', (snapshot) => {
       const logs = snapshot.val();
       if (logs) {
