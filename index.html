@@ -600,7 +600,7 @@
       document.getElementById('latestDateBadge').innerText = targetDate;
       document.getElementById('logCountBadge').innerText = `${dayLogs.length} รายการ`;
 
-      logChart.data.labels = dayLogs.map(item => item.fullLabel);
+      logChart.data.labels = dayLogs.map(item => item.time || item.fullLabel);
       logChart.data.datasets[0].data = dayLogs.map(item => item.pm25);
       logChart.data.datasets[1].data = dayLogs.map(item => item.pm10);
       logChart.data.datasets[2].data = dayLogs.map(item => item.pm100);
